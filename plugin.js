@@ -36,6 +36,7 @@ async function tmdb(path, params) {
 }
 
 function parseRef(ref) {
+  if (ref && typeof ref === "object") return ref;
   try {
     const o = JSON.parse(String(ref || "{}"));
     return o && typeof o === "object" ? o : {};

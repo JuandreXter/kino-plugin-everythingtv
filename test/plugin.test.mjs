@@ -27,7 +27,7 @@ async function makePlugin(tmdbFixture) {
     }
     return new Response("{}", { status: 404, headers: { "content-type": "application/json" } });
   };
-  const { kino } = createKino(manifest, { fetchImpl, tmdbFixture });
+  const { kino } = createKino(manifest, { fetchImpl, tmdbFixture, secretsFile: path.join(DIR, ".kino-secrets.json") });
   const { plugin } = await loadPlugin(path.join(DIR, manifest.entry), kino);
   return { kino, plugin };
 }
@@ -67,6 +67,19 @@ test("select lanza go.play con el ref que JRLE espera", async () => {
   const ref = JSON.parse(res.go.play.ref);
   assert.equal(ref.copyId, "copy-tl-1");
   assert.equal(ref.durationSec, 8100);
+});
+
+test("open con route.args objeto abre la ficha y empuja detail", async () => {
+  const fixture = {
+    "/movie/123": { id: 123, title: "Spider-Man", backdrop_path: "/back.jpg", runtime: 145 },
+    "/movie/123/credits": { crew: [], cast: [] },
+    "/movie/123/images": { logos: [] },
+  };
+  const { plugin } = await makePlugin(fixture);
+  const res = await plugin.screenEvent({ name: "open", route: { name: "main", args: { tmdbId: 123, kind: "movie" } } });
+  assert.ok(res, "open devolvió null");
+  assert.equal(res.route.push, "detail");
+  assert.equal(res.state.detail.title, "Spider-Man");
 });
 
 test("detail dibuja backdrop, logo y botón Reproducir sin abrir la ficha de Kino", async () => {
