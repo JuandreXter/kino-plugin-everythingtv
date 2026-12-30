@@ -1,0 +1,87 @@
+{
+  "id": "everythingtv",
+  "name": "EverythingTV",
+  "version": "0.1.0",
+  "apiVersion": 40,
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "description": "Catálogo unificado de películas y series con copias por fuente y calidad, ficha propia y reproducción local.",
+  "author": "JuandreXter",
+  "homepage": "https://juandrexter.dev.ar",
+  "hosts": [
+    "juandrexter.dev.ar"
+  ],
+  "fetchHosts": "any",
+  "streamHosts": "any",
+  "capabilities": [
+    "screen",
+    "home",
+    "search",
+    "browse",
+    "episodes",
+    "resolve",
+    "externalResolve",
+    "trailer"
+  ],
+  "categories": [
+    "movies",
+    "series"
+  ],
+  "color": "#1E90F8",
+  "screen": {
+    "label": "EverythingTV",
+    "labelEn": "EverythingTV",
+    "icon": "movie",
+    "menuOpens": "screen",
+    "opensFrom": [
+      "menu",
+      "settings"
+    ],
+    "settingsButton": {
+      "label": "Abrir EverythingTV",
+      "labelEn": "Open EverythingTV"
+    },
+    "settingsIn": "screen"
+  },
+  "section": {
+    "label": "EverythingTV"
+  },
+  "theme": {
+    "accent": "#1E90F8",
+    "onAccent": "#050B2D",
+    "background": "#0B0D1A",
+    "surface": "#151A2E",
+    "highlight": "#F2F3FF"
+  },
+  "externalResolver": {
+    "package": "com.juanresolve.localengine",
+    "apk": {
+      "url": "https://github.com/JuandreXter/kino-plugin-lat-add/releases/download/engine-v1.0.43/JuanResolveLocalEngine.apk",
+      "sha256": "a290e89b980c1a5d2bf84456151f1d7c4e05de05a4385aeb4da3bb1db79ecdb3",
+      "label": "JuanResolve Local Engine"
+    }
+  },
+  "secrets": {
+    "proxyToken": "kino-sealed:v1:hAVpiTjfpVeGY29UDPAjjU9iC-RT3DfkmP7FhVxtZT7o5ZtXpehEEmhR_VfAkBWwCkxJ5qf4slOw5JI0omonTlAoIgebM_oQaO7ciWiT9Za1avEd8uqHdD_JU0ONoyb8UaTf1ya1oDj86hio3gwuzOiKpOHxa0YtoVlJqg"
+  },
+  "recommends": [
+    "kinotvapp/kino-plugin-imdb-api"
+  ],
+  "bundles": [
+    "kinotvapp/kino-plugin-imdb-api"
+  ],
+  "consumes": {
+    "imdb": {
+      "repo": "kinotvapp/kino-plugin-imdb-api",
+      "door": "imdb",
+      "calls": [
+        "fromTmdb",
+        "trailer"
+      ]
+    }
+  },
+  "signature": {
+    "authorKey": "0036d8031405ef39f52a4c120617f46a8db166fa23867367f7ae68360f7e31cd",
+    "value": "29607e3dfdeadf87221d0bcea783bdd7f05f8569feba9cd866857a5546c14f5af60c0c147f987534b1a78266e394358be0aa7e9250972db27deecba46ee05103"
+  }
+}

@@ -1,0 +1,7 @@
+.kino-storage.json
+.kino-cookies.json
+.kino-secrets.json
+.kino-vault.json
+.kino-shared.json
+sdk/config.json
+*.pem
