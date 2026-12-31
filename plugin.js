@@ -72,10 +72,11 @@ function toItem(t, fallbackKind) {
 
 async function detail(tmdbId, kind) {
   const p = kind === "series" ? "/tv/" : "/movie/";
-  const [info, credits, images] = await Promise.all([
+  const [info, credits, images, ext] = await Promise.all([
     tmdb(p + tmdbId),
     tmdb(p + tmdbId + "/credits"),
     tmdb(p + tmdbId + "/images"),
+    tmdb(p + tmdbId + "/external_ids"),
   ]);
   const logos = images.logos || [];
   const logo = (logos.find((l) => l.iso_639_1 === "es") || logos[0] || {}).file_path;
@@ -86,6 +87,7 @@ async function detail(tmdbId, kind) {
     tmdbId: Number(tmdbId),
     kind,
     title: info.title || info.name || "",
+    imdbId: String((info.imdb_id || (ext && ext.imdb_id) || "")).trim(),
     backdrop: info.backdrop_path ? IMG + "original" + info.backdrop_path : "",
     logo: logo ? IMG + "w500" + logo : "",
     vote: Number(info.vote_average || 0).toFixed(1),
@@ -121,7 +123,10 @@ function backButton() {
 }
 
 function detailView(d) {
-  const arg = JSON.stringify({ tmdbId: d.tmdbId, kind: d.kind, durationSec: 7200 });
+  const arg = JSON.stringify({
+    tmdbId: d.tmdbId, kind: d.kind, durationSec: 7200,
+    title: d.title || "", year: d.year || "", r: d.imdbId || "",
+  });
   const backdrop = d.backdrop
     ? { type: "Image", url: d.backdrop, aspect: "16:9", fit: "cover" }
     : { type: "Text", text: d.title || "EverythingTV", style: "h2" };
@@ -269,6 +274,10 @@ export async function resolve({ ref } = {}) {
       ref: JSON.stringify({
         v: 1,
         tmdbId: Number(o.tmdbId),
+        kind: o.kind === "series" ? "series" : "movie",
+        title: String(o.title || ""),
+        year: String(o.year || ""),
+        r: String(o.r || o.imdb || ""),
         copyId: String(o.copyId || ""),
         durationSec: Number(o.durationSec) || 7200,
         alt: Array.isArray(o.alt) ? o.alt.slice(0, 8) : [],
@@ -327,6 +336,9 @@ export async function screenEvent({ name, arg, state = {}, route = {}, installed
     const data = await worker("/copies", {
       tmdbId,
       kind: a.kind || "movie",
+      title: String(a.title || ""),
+      year: String(a.year || ""),
+      r: String(a.r || ""),
       durationSec: Number(a.durationSec) || 7200,
     });
     const items = (data && data.items) || [];
@@ -351,6 +363,9 @@ export async function screenEvent({ name, arg, state = {}, route = {}, installed
       v: 1,
       tmdbId,
       kind: c.kind || "movie",
+      title: String(c.title || ""),
+      year: String(c.year || ""),
+      r: String(c.r || ""),
       copyId: String(c.arg),
       durationSec: Number(c.durationSec) || 7200,
       alt: Array.isArray(c.alt) ? c.alt : [],
