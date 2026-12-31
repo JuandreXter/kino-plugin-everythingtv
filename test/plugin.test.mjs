@@ -35,7 +35,7 @@ async function makePlugin(tmdbFixture) {
 test("resolve devuelve external con copyId y duración, sin secrets", async () => {
   const { plugin } = await makePlugin({});
   const ref = JSON.stringify({ v: 1, tmdbId: 123, copyId: "copy-tl-1", durationSec: 8100, alt: ["copy-ol-2"] });
-  const res = await plugin.resolve({ ref });
+  const res = await plugin.resolve(ref);
   assert.equal(res.external.protocol, "juanresolve-local");
   const inner = JSON.parse(res.external.ref);
   assert.equal(inner.copyId, "copy-tl-1");
@@ -80,6 +80,24 @@ test("open con route.args objeto abre la ficha y empuja detail", async () => {
   assert.ok(res, "open devolvió null");
   assert.equal(res.route.push, "detail");
   assert.equal(res.state.detail.title, "Spider-Man");
+});
+
+test("episodes devuelve { series, episodes } con refs válidos", async () => {
+  const fixture = {
+    "/tv/50": { id: 50, name: "Serie X", vote_average: 8.1, first_air_date: "2024-01-01", genres: [{ name: "Drama" }] },
+    "/tv/50/external_ids": { imdb_id: "tt1234567" },
+    "/tv/50/season/1": { episodes: [{ episode_number: 1, name: "Piloto", overview: "Inicio" }, { episode_number: 2, name: "Dos" }] },
+  };
+  const { plugin } = await makePlugin(fixture);
+  const res = await plugin.episodes(JSON.stringify({ v: 1, tmdbId: 50, kind: "series" }));
+  assert.ok(res && Array.isArray(res.episodes), "sin episodes");
+  assert.equal(res.episodes.length, 2);
+  assert.equal(res.episodes[0].number, 1);
+  assert.equal(res.episodes[0].season, 1);
+  const epRef = JSON.parse(res.episodes[0].ref);
+  assert.equal(epRef.kind, "episode");
+  assert.equal(epRef.r, "tt1234567");
+  assert.equal(res.series.ids.tmdb, 50);
 });
 
 test("detail dibuja backdrop, logo y botón Reproducir sin abrir la ficha de Kino", async () => {

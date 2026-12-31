@@ -239,54 +239,108 @@ export async function search({ q } = {}) {
   return { items: (data.results || []).filter((t) => t.media_type === "movie" || t.media_type === "tv").map((t) => toItem(t)) };
 }
 
-export async function browse({ ref } = {}) {
+export async function browse(ref = "{}", cursor = null) {
+  await null;
   const o = parseRef(ref);
   const p = o.kind === "series" ? "/discover/tv" : "/discover/movie";
   const data = await tmdb(p, { sort_by: "popularity.desc" });
   return { items: (data.results || []).slice(0, 30).map((t) => toItem(t, o.kind)) };
 }
 
-export async function episodes({ ref } = {}) {
+export async function episodes(ref = "{}") {
+  await null;
   const o = parseRef(ref);
   const id = Number(o.tmdbId) || 0;
   const season = Number(o.season) || 1;
-  if (!id) return { items: [] };
-  const data = await tmdb(`/tv/${id}/season/${season}`);
-  return {
-    items: (data.episodes || []).map((e) => ({
-      id: "tmdb-" + id + "-s" + season + "-e" + e.episode_number,
-      title: e.name || `Episodio ${e.episode_number}`,
-      kind: "episode",
-      poster: e.still_path ? IMG + "w500" + e.still_path : "",
+  if (!id) return { episodes: [] };
+  const [info, ext, data] = await Promise.all([
+    tmdb(`/tv/${id}`),
+    tmdb(`/tv/${id}/external_ids`),
+    tmdb(`/tv/${id}/season/${season}`),
+  ]);
+  const imdbId = String((info.external_ids && info.external_ids.imdb_id) || (ext && ext.imdb_id) || "").trim();
+  const seriesTitle = String(info.name || o.title || "").trim();
+  const eps = (data.episodes || []).map((e) => {
+    const num = Number(e.episode_number) || 0;
+    const epTitle = String(e.name || `Episodio ${num}`);
+    const refObj = {
+      v: 1, tmdbId: id, kind: "episode", season, episode: num,
+      title: epTitle,
+      seriesTitle,
+      r: imdbId,
+    };
+    return {
+      season,
+      number: num,
+      ref: JSON.stringify(refObj),
+      title: epTitle,
+      still: e.still_path ? IMG + "w500" + e.still_path : "",
       overview: String(e.overview || "").slice(0, 400),
-      ref: JSON.stringify({ v: 1, tmdbId: id, kind: "series", season, episode: e.episode_number }),
-    })),
+      airDate: e.air_date || "",
+    };
+  });
+  return {
+    series: {
+      title: seriesTitle,
+      poster: info.poster_path ? IMG + "w500" + info.poster_path : "",
+      backdrop: info.backdrop_path ? IMG + "w1280" + info.backdrop_path : "",
+      overview: String(info.overview || "").slice(0, 900),
+      ids: imdbId ? { tmdb: id, imdb: imdbId } : { tmdb: id },
+      genres: (info.genres || []).map((g) => g.name),
+      year: String((info.first_air_date || "").slice(0, 4)),
+      rating: Number(info.vote_average) || 0,
+    },
+    episodes: eps,
   };
 }
 
-export async function resolve({ ref } = {}) {
+export async function resolve(ref = "{}", options) {
   await null;
   const o = parseRef(ref);
-  if (!o.tmdbId) return null;
+  const tmdbId = Number(o.tmdbId) || 0;
+  if (!tmdbId) return null;
+  let copyId = String(o.copyId || "");
+  let alt = Array.isArray(o.alt) ? o.alt.slice(0, 8) : [];
+  let title = String(o.title || "");
+  let year = String(o.year || "");
+  let r = String(o.r || o.imdb || "");
+  const kind = o.kind === "series" ? "series" : o.kind === "episode" ? "episode" : "movie";
+  const durationSec = Number(o.durationSec) || 7200;
+  if (!copyId) {
+    const data = await worker("/copies", {
+      tmdbId, kind: kind === "episode" ? "series" : kind, title, year, r, durationSec,
+    });
+    const items = (data && data.items) || [];
+    if (!items.length) return null;
+    copyId = String(items[0].arg || "");
+    alt = items.slice(1).map((x) => String(x.arg || "")).filter(Boolean).slice(0, 8);
+    if (!title) title = String(items[0].title || "");
+    if (!year) year = String(items[0].year || "");
+    if (!r) r = String(items[0].r || "");
+  }
+  if (!copyId) return null;
   return {
     external: {
       protocol: PROTOCOL,
       ref: JSON.stringify({
         v: 1,
-        tmdbId: Number(o.tmdbId),
-        kind: o.kind === "series" ? "series" : "movie",
-        title: String(o.title || ""),
-        year: String(o.year || ""),
-        r: String(o.r || o.imdb || ""),
-        copyId: String(o.copyId || ""),
-        durationSec: Number(o.durationSec) || 7200,
-        alt: Array.isArray(o.alt) ? o.alt.slice(0, 8) : [],
+        tmdbId,
+        kind,
+        title,
+        seriesTitle: String(o.seriesTitle || ""),
+        year,
+        r,
+        copyId,
+        durationSec,
+        alt,
+        season: Number(o.season) || 0,
+        episode: Number(o.episode) || 0,
       }),
     },
   };
 }
 
-export async function trailer({ ref } = {}) {
+export async function trailer(ref = "{}") {
   await null;
   const { tmdbId } = parseRef(ref);
   if (!tmdbId || typeof kino.plugins !== "object") return null;
